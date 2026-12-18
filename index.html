@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhotoLink | مشاركة الصور</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ min-height:100vh;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:20px;
+ background:linear-gradient(135deg,#080d1c,#172b50);
+ color:white;
+ font-family:Arial,sans-serif;
+}
+.card{
+ width:100%;
+ max-width:440px;
+ padding:25px;
+ background:#17233b;
+ border:1px solid #344867;
+ border-radius:22px;
+ text-align:center;
+ box-shadow:0 15px 50px #0007;
+}
+.logo{font-size:38px}
+h1{color:#68a8ff;margin:8px}
+p{color:#c4d0e4;line-height:1.9}
+.notice{
+ background:#253958;
+ border-radius:12px;
+ padding:14px;
+ margin:18px 0;
+ font-size:14px;
+ line-height:1.8;
+}
+video,canvas{
+ width:100%;
+ border-radius:14px;
+ margin-top:15px;
+ background:#080d18;
+}
+button{
+ width:100%;
+ padding:15px;
+ margin-top:12px;
+ border:0;
+ border-radius:11px;
+ background:#3183f5;
+ color:white;
+ font-size:16px;
+ font-weight:bold;
+ cursor:pointer;
+}
+button:disabled{opacity:.4;cursor:not-allowed}
+.secondary{background:#354968}
+#camera,#preview{display:none}
+#status{color:#80c7a5;font-size:14px}
+</style>
+</head>
+
+<body>
+<div class="card">
+
+<div class="logo">📸</div>
+<h1>PhotoLink</h1>
+<p>شارك لحظاتك مع أصدقائك بسهولة.</p>
+
+<div class="notice">
+هذا الموقع مخصص لمشاركة الصور.
+عند التقاط الصورة والضغط على إرسال،
+ستصل الصورة إلى صديقك عبر Telegram.
+</div>
+
+<section id="camera">
+<video id="video" autoplay playsinline></video>
+<button id="capture">التقاط الصورة</button>
+</section>
+
+<section id="preview">
+<h3>معاينة صورتك</h3>
+<canvas id="canvas"></canvas>
+<button id="send" disabled>إرسال الصورة إلى صديقك</button>
+<button id="again" class="secondary">إعادة التصوير</button>
+</section>
+
+<button id="start">ابدأ مشاركة الصور</button>
+
+<p id="status">يجب السماح للكاميرا بالعمل للمتابعة.</p>
+
+</div>
+
+<script>
+const video=document.getElementById("video");
+const canvas=document.getElementById("canvas");
+const camera=document.getElementById("camera");
+const preview=document.getElementById("preview");
+const start=document.getElementById("start");
+const capture=document.getElementById("capture");
+const send=document.getElementById("send");
+const status=document.getElementById("status");
+
+let stream=null;
+let photo=null;
+
+start.onclick=async()=>{
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:"user"},
+   audio:false
+  });
+
+  video.srcObject=stream;
+  camera.style.display="block";
+  start.style.display="none";
+  status.textContent="التقط صورتك عندما تكون مستعداً.";
+ }catch(e){
+  status.textContent="تعذر تشغيل الكاميرا. تحقق من الإذن.";
+ }
+};
+
+capture.onclick=()=>{
+ if(!stream)return;
+
+ canvas.width=video.videoWidth;
+ canvas.height=video.videoHeight;
+
+ canvas.getContext("2d").drawImage(
+  video,0,0,canvas.width,canvas.height
+ );
+
+ photo=canvas.toDataURL("image/jpeg",0.85);
+ preview.style.display="block";
+ camera.style.display="none";
+ send.disabled=false;
+ status.textContent="راجع الصورة قبل إرسالها.";
+};
+
+document.getElementById("again").onclick=()=>{
+ photo=null;
+ preview.style.display="none";
+ camera.style.display="block";
+ send.disabled=true;
+ status.textContent="يمكنك التقاط صورة جديدة.";
+};
+
+send.onclick=async()=>{
+ if(!photo)return;
+
+ send.disabled=true;
+ status.textContent="لم يتم إعداد خادم الإرسال بعد.";
+
+ // سيرتبط هذا الزر بالخادم الآمن في المرحلة التالية.
+};
+
+window.addEventListener("pagehide",()=>{
+ if(stream){
+  stream.getTracks().forEach(track=>track.stop());
+ }
+});
+</script>
+</body>
+</html>
