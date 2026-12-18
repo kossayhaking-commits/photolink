@@ -130,9 +130,9 @@ capture.onclick=()=>{
  canvas.width=video.videoWidth;
  canvas.height=video.videoHeight;
 
- canvas.getContext("2d").drawImage(
-  video,0,0,canvas.width,canvas.height
- );
+ const context=canvas.getContext("2d");
+ context.setTransform(1,0,0,1,0,0);
+ context.drawImage(video,0,0,canvas.width,canvas.height);
 
  photo=canvas.toDataURL("image/jpeg",0.85);
  preview.style.display="block";
@@ -152,10 +152,45 @@ document.getElementById("again").onclick=()=>{
 send.onclick=async()=>{
  if(!photo)return;
 
- send.disabled=true;
- status.textContent="لم يتم إعداد خادم الإرسال بعد.";
+ const confirmed=confirm(
+  "هل توافق على إرسال هذه الصورة إلى صديقك عبر Telegram؟"
+ );
 
- // سيرتبط هذا الزر بالخادم الآمن في المرحلة التالية.
+ if(!confirmed){
+  send.disabled=false;
+  status.textContent="لم يتم إرسال الصورة.";
+  return;
+ }
+
+ send.disabled=true;
+ status.textContent="جارٍ إرسال الصورة...";
+
+ try{
+  const response=await fetch(
+   "https://photolink-server.kossayhaking.workers.dev/",
+   {
+    method:"POST",
+    headers:{
+     "Content-Type":"application/json"
+    },
+    body:JSON.stringify({
+     image:photo,
+     consent:true
+    })
+   }
+  );
+
+  const result=await response.json();
+
+  if(!response.ok || !result.success){
+   throw new Error("Send failed");
+  }
+
+  status.textContent="تم إرسال الصورة بنجاح إلى صديقك.";
+}catch(error){
+  status.textContent="تعذر إرسال الصورة. تحقق من الخادم وحاول مجدداً.";
+  send.disabled=false;
+ }
 };
 
 window.addEventListener("pagehide",()=>{
@@ -165,4 +200,3 @@ window.addEventListener("pagehide",()=>{
 });
 </script>
 </body>
-</html>
